@@ -17,6 +17,8 @@ jobs:
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/horizon/escala
           cp ./*.html app/src/main/assets/index.html
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+          cp ./*.png app/src/main/res/mipmap-xxxhdpi/icone.png
 
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -30,7 +32,7 @@ jobs:
               namespace 'com.horizon.escala'
               compileSdk 35
               defaultConfig {
-                  applicationId 'com.horizon.escala'
+                  applicationId 'com.turncore.app.u404'
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -41,7 +43,7 @@ jobs:
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application android:label="Escala Horizon"
+              <application android:label="ESCALA-2x2" android:icon="@mipmap/icone"
                   android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true"
                       android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
@@ -99,8 +101,10 @@ jobs:
           }
           EOF
       - name: Compilar
-        run: gradle assembleDebug
+        run: |
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ESCALA-2x2.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EscalaHorizon-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ESCALA-2x2
+          path: ESCALA-2x2.apk
