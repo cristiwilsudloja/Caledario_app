@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Calendário Eterno</title>
+<meta name="claude:search" content="Calendário eterno em português para escalas de trabalho com quatro turmas (A, B, C e D) independentes. Cada turma tem seu próprio tipo de escala (2×2 ou 12×36), primeiro dia de trabalho, cor (azul para diurno, vermelho para noturno), nome e anotações. Navegação por mês e ano, destaque de hoje e feriados nacionais do Brasil. Parecido com um aplicativo de escala de plantão.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{if(localStorage.getItem("calendario22_tema")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<style>
+:root{--bg:#fff;--fg:#111;--muted:#6b6b6b;--head:#faebd9;--red:#1a73e8;--line:#e3e3e3;--today:#0b4fb3;--card:#fff;--accent:#1a73e8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#f2f2f2;--muted:#a0a0a8;--head:#3a3128;--red:#4d94ff;--line:#2e2f36;--today:#8ab8ff;--card:#1f2026;--accent:#6ea8ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#f2f2f2;--muted:#a0a0a8;--head:#3a3128;--red:#4d94ff;--line:#2e2f36;--today:#8ab8ff;--card:#1f2026;--accent:#6ea8ff;color-scheme:dark}
+body{position:relative}
+.tag{display:block;width:max-content;max-width:100%;margin:18px auto 10px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12px;letter-spacing:.04em;text-align:center}
+.tag b{color:var(--fg);font-weight:700}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 14px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px}
+.top h1{font-size:1.25rem;margin:0;text-align:center;flex:1}
+button{font:inherit;color:var(--fg);background:none;border:0;cursor:pointer}
+.nav{font-size:1.9rem;padding:2px 14px;line-height:1}
+.jump{display:flex;gap:8px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.jump button{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem}
+.jump button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{display:none;text-align:center;font-size:.85rem;color:var(--accent);margin:-4px 0 10px;font-weight:600}
+body.editing .hint{display:block}
+.week,.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.week{background:var(--head);padding:12px 0;text-align:center;font-weight:700;font-size:.9rem}
+.grid{row-gap:6px;padding-top:10px}
+.cell{display:flex;align-items:center;justify-content:center;height:52px}
+.d{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;font-weight:700;border:4px solid transparent}
+.d.w{border-color:var(--scale,var(--fg))}
+.d.h{color:var(--muted)}
+.d.t{color:var(--today);box-shadow:0 4px 0 -1px var(--shl);animation:pulsar 1.4s ease-in-out infinite}
+@keyframes pulsar{
+  0%,100%{transform:scale(1);box-shadow:0 4px 0 -1px var(--shl),0 0 0 0 var(--today)}
+  50%{transform:scale(1.14);box-shadow:0 4px 0 -1px var(--shl),0 0 0 8px transparent}
+}
+@media (prefers-reduced-motion:reduce){.d.t{animation:none}}
+.d.c{border-style:solid}
+body.editing .cell[data-d] .d{cursor:pointer;outline:2px dashed var(--line);outline-offset:2px}
+.leg{margin:14px 4px 0;font-size:.9rem;font-weight:600;line-height:1.7}
+.leg .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;align-items:flex-end;justify-content:center}
+#ov.open{display:flex}
+.sheet{width:100%;max-width:520px;background:var(--card);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(var(--sh),.3)}
+.sheet h2{margin:0 0 14px;font-size:1.1rem}
+.sheet label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.sheet input[type=text],.sheet input[type=date],.sheet input[type=time]{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sw button.s{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.sw button.s.sel{border-color:var(--fg)}
+.sw input[type=color]{width:38px;height:38px;border:0;padding:0;background:none;cursor:pointer}
+.acts{display:flex;gap:8px;margin-top:18px}
+.acts button{flex:1;padding:11px 8px;border-radius:10px;border:1px solid var(--line);font-weight:600}
+.acts .ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.acts .rm{color:var(--red)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:.95rem;font-weight:600;cursor:pointer}
+.chk input{width:20px;height:20px}
+.tur{display:flex;gap:8px;justify-content:center;align-items:center;margin:0 0 12px}
+.tur b{font-size:.9rem}
+.tur button{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;font-weight:700}
+.tur button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ===== Layout 3D leve ===== */
+:root{--bg2:#e6ebf3}
+:root[data-theme="dark"]{--bg2:#0b0c0f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg2:#0b0c0f}}
+body{background-color:var(--bg);background-image:linear-gradient(180deg,var(--bg2) 0,var(--bg) 460px);background-repeat:no-repeat}
+.cal3d{position:relative;transform-style:preserve-3d;background:var(--card);border-radius:22px;padding:12px 10px 16px;margin-top:6px;
+  box-shadow:0 0 0 1px var(--line),0 14px 18px -8px rgba(var(--sh),.28),0 34px 44px -24px rgba(var(--sh),.5);
+  transform:perspective(1100px) rotateX(calc(5deg + var(--rx,0deg))) rotateY(var(--ry,0deg));
+  transition:transform .18s ease-out;will-change:transform}
+.cal3d::before{content:"";position:absolute;inset:8px -3px -9px;border-radius:24px;background:var(--line);transform:translateZ(-16px);z-index:-1;box-shadow:0 18px 30px -12px rgba(var(--sh),.45)}
+.cal3d .top,.cal3d .week,.cal3d .grid,.cal3d .cell{transform-style:preserve-3d}
+.cal3d .top{margin:2px 0 8px}
+.cal3d .top h1{transform:translateZ(18px);text-shadow:0 2px 0 var(--line),0 6px 8px rgba(var(--sh),.25)}
+.cal3d .nav{transform:translateZ(14px);text-shadow:0 3px 4px rgba(var(--sh),.3)}
+.cal3d .week{border-radius:14px 14px 0 0;box-shadow:0 5px 8px -5px rgba(var(--sh),.35);transform:translateZ(6px)}
+.cal3d .grid{padding-top:12px}
+.d{background:var(--card);transform:translateZ(14px);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.35),inset 0 -3px 5px rgba(var(--sh),.14),0 7px 9px -4px rgba(var(--sh),.4)}
+.d.t{color:var(--today);transform:translateZ(24px);animation:pulsar 1.4s ease-in-out infinite;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.35),0 4px 0 -1px var(--shl),0 10px 14px -5px rgba(var(--sh),.5)}
+@keyframes pulsar{
+  0%,100%{transform:translateZ(24px) scale(1);box-shadow:inset 0 2px 2px rgba(255,255,255,.35),0 4px 0 -1px var(--shl),0 10px 14px -5px rgba(var(--sh),.5),0 0 0 0 var(--today)}
+  50%{transform:translateZ(34px) scale(1.14);box-shadow:inset 0 2px 2px rgba(255,255,255,.35),0 4px 0 -1px var(--shl),0 16px 18px -6px rgba(var(--sh),.45),0 0 0 8px transparent}
+}
+#grid{transform-origin:50% 0}
+#grid.anim-n{animation:viraN .45s ease-out}
+#grid.anim-p{transform-origin:50% 100%;animation:viraP .45s ease-out}
+@keyframes viraN{from{opacity:.15;transform:rotateX(-55deg)}to{opacity:1;transform:none}}
+@keyframes viraP{from{opacity:.15;transform:rotateX(55deg)}to{opacity:1;transform:none}}
+.jump button,.tur button{background:var(--card);box-shadow:0 3px 0 var(--line),0 7px 10px -5px rgba(var(--sh),.35);transition:transform .08s,box-shadow .08s}
+.jump button:active,.tur button:active{transform:translateY(3px);box-shadow:0 0 0 var(--line),0 2px 4px -2px rgba(var(--sh),.35)}
+.jump button.on,.tur button.on{box-shadow:0 3px 0 rgba(var(--sh),.28),0 7px 10px -5px rgba(var(--sh),.4)}
+.tag{box-shadow:0 3px 0 var(--line),0 8px 12px -6px rgba(var(--sh),.3)}
+@media (prefers-reduced-motion:reduce){
+  .cal3d{transform:none!important;transition:none}
+  .d,.d.t{transform:none;animation:none}
+  #grid.anim-n,#grid.anim-p{animation:none}
+}
+
+/* ===== Feriados dentro do card ===== */
+.cell.blank{display:block;height:52px;overflow:hidden;padding:2px 3px;text-align:left}
+.fer{font-size:10px;line-height:1.2;color:var(--muted);margin:0 0 2px;hyphens:auto;overflow-wrap:break-word}
+.fer b{color:var(--fg);font-weight:800}
+.fer-extra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 6px 0}
+.fer-extra:empty{display:none}
+.fer-extra .fer{font-size:11px;margin:0}
+
+/* ===== Nome do turno ===== */
+#ovn{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:21;align-items:flex-end;justify-content:center}
+#ovn.open{display:flex}
+.nome-turno{display:inline-block;max-width:100%;margin:22px 4px 0;padding:5px 12px;border-radius:8px;background:#f4f4f4;color:#000;font-weight:800;font-size:14px;line-height:1.3;border:1px solid rgba(var(--sh),.18);box-shadow:0 3px 6px -3px rgba(var(--sh),.4);overflow-wrap:anywhere}
+.nome-turno[hidden]{display:none}
+
+/* ===== Feriados em destaque (preto, negrito) ===== */
+.fer{color:#000;font-weight:800;background:#f4f4f4;border-radius:4px;padding:1px 3px}
+.fer b{color:#000;font-weight:900}
+
+/* ===== Botões e etiqueta "saltados" como o card ===== */
+:root{--edge:#cdd2da}
+:root[data-theme="dark"]{--edge:#0a0b0e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--edge:#0a0b0e}}
+.jump button,.tur button,.nav,.acts button{background:var(--card);
+  box-shadow:0 0 0 1px var(--line),0 4px 0 var(--edge),0 14px 16px -8px rgba(var(--sh),.35);
+  transition:transform .08s,box-shadow .08s}
+.sw button.s{box-shadow:0 0 0 1px var(--line),0 4px 0 var(--edge),0 10px 12px -6px rgba(var(--sh),.35);transition:transform .08s,box-shadow .08s}
+.jump button.on,.tur button.on{box-shadow:0 0 0 1px var(--accent),0 4px 0 rgba(var(--sh),.38),0 14px 16px -8px rgba(var(--sh),.4)}
+.acts .ok{box-shadow:0 0 0 1px var(--accent),0 4px 0 rgba(var(--sh),.38),0 14px 16px -8px rgba(var(--sh),.4)}
+.nav{min-width:44px;height:44px;padding:0;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.jump button:active,.tur button:active,.acts button:active,.sw button.s:active{
+  transform:translateY(4px);box-shadow:0 0 0 1px var(--line),0 0 0 var(--edge),0 3px 5px -3px rgba(var(--sh),.35)}
+.jump button.on:active,.tur button.on:active,.acts .ok:active{box-shadow:0 0 0 1px var(--accent),0 0 0 rgba(var(--sh),.38),0 3px 5px -3px rgba(var(--sh),.4)}
+.cal3d .nav:active{transform:translateZ(14px) translateY(4px)}
+.nome-turno{border-radius:12px;border:1px solid rgba(0,0,0,.18);
+  box-shadow:0 4px 0 #bfc3ca,0 14px 16px -8px rgba(var(--sh),.35);
+  transform:perspective(1100px) rotateX(calc(5deg + var(--rx,0deg))) rotateY(var(--ry,0deg));
+  transition:transform .18s ease-out}
+@media (prefers-reduced-motion:reduce){.nome-turno{transform:none!important;transition:none}}
+
+/* ===== Letra maior nos feriados e no nome do turno ===== */
+.fer{font-size:12.5px}
+.fer-extra .fer{font-size:14px}
+.nome-turno{font-size:18px}
+
+/* ===== Tela escura (turmas C e D): letra branca em negrito ===== */
+:root[data-theme="dark"] .fer,
+:root[data-theme="dark"] .fer b{color:#fff;font-weight:800}
+:root[data-theme="dark"] .fer{background:#33353f}
+:root[data-theme="dark"] .nome-turno{color:#fff;font-weight:800;background:#33353f;border-color:rgba(255,255,255,.22);box-shadow:0 4px 0 var(--edge),0 14px 16px -8px rgba(var(--sh),.35)}
+
+/* ===== Pulsação do dia de hoje: preta na tela clara, branca na escura ===== */
+.d.t{--today:#000}
+:root[data-theme="dark"] .d.t{--today:#fff}
+
+/* ===== Aba do dia: anotações e cor da escala ===== */
+.cell[data-d] .d{cursor:pointer}
+.sheet{max-height:92vh;overflow-y:auto}
+.sheet textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);resize:vertical}
+.d.n::after{content:"";position:absolute;bottom:2px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--accent)}
+.d{position:relative}
+.leg{font-size:16px;position:relative;z-index:1;margin-top:22px}
+.leg .nota{white-space:pre-wrap;overflow-wrap:anywhere}
+:root[data-theme="dark"] .leg{color:#fff;font-weight:700}
+
+
+main{padding-bottom:0}
+.tag{margin-top:8px}
+
+
+/* ===== Ajuste para celulares de tela pequena ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+button,.cell,.d{touch-action:manipulation}
+:root{--ch:clamp(44px,13vw,52px)}
+.cell,.cell.blank{height:var(--ch)}
+.d{width:min(44px,calc(100% - 2px));height:auto;aspect-ratio:1/1;font-size:clamp(.95rem,4.6vw,1.15rem)}
+.sheet{max-height:92vh;max-height:92dvh}
+.jump{gap:8px}
+@media (max-width:400px){
+  main{padding-left:10px;padding-right:10px}
+  .cal3d{padding:10px 6px 14px;border-radius:18px}
+  .top h1{font-size:1.05rem}
+  .nav{min-width:38px;height:38px;font-size:1.6rem}
+  .week{font-size:.75rem;padding:10px 0}
+  .jump button{padding:6px 12px;font-size:.85rem}
+  .tur button{width:36px;height:36px}
+  .fer{font-size:11px}
+  .fer-extra .fer{font-size:12px}
+  .nome-turno{font-size:16px}
+  .leg{font-size:15px}
+  .sheet{padding-left:14px;padding-right:14px}
+  .acts button{padding:11px 4px;font-size:.9rem}
+}
+@media (max-width:340px){
+  .top h1{font-size:.95rem}
+  .jump button{padding:6px 10px;font-size:.8rem}
+}
+@media (max-height:500px) and (orientation:landscape){
+  main{max-width:640px}
+}
+
+
+/* ===== Azul como cor padrão da escala; "remover" segue vermelho ===== */
+:root{--danger:#d32f2f}
+:root[data-theme="dark"]{--danger:#ff5252}
+.acts .rm{color:var(--danger)}
+
+/* ===== Botão sol/lua (interruptor 3D) ===== */
+#btnTema{width:auto;height:auto;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;line-height:0;
+  transform:perspective(700px) rotateX(calc(8deg + var(--rx,0deg))) rotateY(var(--ry,0deg));transition:transform .18s ease-out}
+#btnTema:active{box-shadow:none;transform:perspective(700px) rotateX(calc(8deg + var(--rx,0deg))) rotateY(var(--ry,0deg)) translateY(3px)}
+#btnTema svg{width:64px;height:35.56px;display:block;overflow:visible;filter:drop-shadow(0 6px 6px rgba(var(--sh),.35))}
+#btnTema .bs{fill:#98a4b1}
+:root[data-theme="dark"] #btnTema .bs{fill:#03090d}
+#btnTema .tl,#btnTema .kl,#btnTema .sun,#btnTema .td,#btnTema .kd,#btnTema .moon{transition:opacity .3s}
+#btnTema .td,#btnTema .kd,#btnTema .moon{opacity:0}
+:root[data-theme="dark"] #btnTema .tl,:root[data-theme="dark"] #btnTema .kl,:root[data-theme="dark"] #btnTema .sun{opacity:0}
+:root[data-theme="dark"] #btnTema .td,:root[data-theme="dark"] #btnTema .kd,:root[data-theme="dark"] #btnTema .moon{opacity:1}
+#btnTema .kn{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+:root[data-theme="dark"] #btnTema .kn{transform:translateX(-36px)}
+@media (prefers-reduced-motion:reduce){#btnTema{transform:none!important;transition:none}#btnTema .kn,#btnTema svg *{transition:none}}
+
+/* ===== Botões do topo distribuídos por toda a largura ===== */
+.jump{flex-wrap:nowrap;justify-content:stretch;gap:8px;width:100%}
+.jump button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;text-align:center}
+
+/* ===== Sombras claras (cinza bem claro) no modo claro ===== */
+:root{--sh:70,80,100;--shl:#9aa3b2}
+:root[data-theme="dark"]{--sh:0,0,0;--shl:#f2f2f2}
+
+/* ===== Feriados: vermelho no claro, amarelo no escuro ===== */
+:root{--hol:#d90000}
+:root[data-theme="dark"]{--hol:#ffd400}
+.d.h,.fer,.fer b{color:var(--hol)}
+:root[data-theme="dark"] .d.h,:root[data-theme="dark"] .fer,:root[data-theme="dark"] .fer b{color:var(--hol)}
+
+/* ===== Feriados em coluna, ao lado do último dia do mês ===== */
+.cell.blank.vlist{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;
+  height:auto;min-height:var(--ch);padding:1px 4px 1px 8px;overflow:visible;text-align:left}
+.cell.blank.vlist .fer{font-size:12px;margin:0;line-height:1.25;max-width:100%}
+
+/* ===== Faixa abaixo do calendário: Turmas | nome | Escala livre ===== */
+.modes{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px;margin:22px 0 0;position:relative;z-index:1}
+.modes .m{justify-self:end}
+.modes .m{flex:none;height:46px;padding:0 14px;border-radius:12px;font-weight:700;font-size:.9rem;background:var(--card);
+  box-shadow:0 0 0 1px var(--line),0 4px 0 var(--edge),0 14px 16px -8px rgba(var(--sh),.35);transition:transform .08s,box-shadow .08s}
+.modes .m.on{background:var(--accent);color:#fff;box-shadow:0 0 0 1px var(--accent),0 4px 0 rgba(var(--sh),.38),0 14px 16px -8px rgba(var(--sh),.4)}
+.modes .m:active{transform:translateY(4px);box-shadow:0 0 0 1px var(--line),0 0 0 var(--edge),0 3px 5px -3px rgba(var(--sh),.35)}
+.modes .mid{min-width:0;text-align:left}
+.modes .nome-turno{margin:0;cursor:pointer;max-width:100%}
+.nome-turno .ed{margin-left:6px;font-weight:700;opacity:.65}
+.nome-turno.vazio,:root[data-theme="dark"] .nome-turno.vazio{background:transparent;color:var(--muted);font-weight:600;font-size:13px;border:1px dashed var(--line);box-shadow:none}
+.tur .inf{display:none;flex:1;width:auto;height:40px;border-radius:999px;padding:0 14px;font-weight:700}
+.tur.lv .inf{display:block}
+.tur.lv b,.tur.lv button[data-t]{display:none}
+.tipo{display:flex;gap:8px}
+.tipo button{flex:1;padding:12px 8px;border-radius:10px;border:1px solid var(--line);font-weight:700;background:var(--card);box-shadow:0 4px 0 var(--edge)}
+.tipo button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.sheet input[type=date]{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+#ovt{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:22;align-items:flex-end;justify-content:center}
+#ovt.open{display:flex}
+
+/* ===== Período da escala: diurno (azul) ou noturno (vermelho) ===== */
+.per{display:flex;gap:8px}
+.per button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 6px;border-radius:10px;border:2px solid var(--line);font-weight:700;background:var(--card);box-shadow:0 4px 0 var(--edge)}
+.per .pd{width:12px;height:12px;border-radius:50%;flex:none}
+.per button[data-p="diurno"] .pd{background:#1a73e8}
+.per button[data-p="noturno"] .pd{background:#ee0000}
+.per button.on{color:#fff}
+.per button[data-p="diurno"].on{background:#1a73e8;border-color:#1a73e8}
+.per button[data-p="noturno"].on{background:#ee0000;border-color:#ee0000}
+.per button.on .pd{background:#fff}
+.hor{display:flex;align-items:center;gap:10px;font-weight:600}
+.hor input{flex:1;min-width:0;width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.err{display:none;margin-top:10px;font-size:.85rem;font-weight:600;color:var(--danger)}
+.err.on{display:block}
+
+/* ===== Botão da turma escolhida: usa a cor escolhida pelo usuário ===== */
+.tur button[data-t].on{background:var(--scale,var(--fg));border-color:var(--scale,var(--fg));color:var(--scale-ink,var(--bg));
+  box-shadow:0 0 0 1px var(--scale,var(--fg)),0 4px 0 rgba(var(--sh),.38),0 14px 16px -8px rgba(var(--sh),.4)}
+.tur button[data-t].on:active{box-shadow:0 0 0 1px var(--scale,var(--fg)),0 0 0 rgba(var(--sh),.38),0 3px 5px -3px rgba(var(--sh),.4)}
+
+/* ===== Linha de atalhos: Turnos abaixo de "− Ano" ===== */
+.jump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.turnoWrap{position:relative;grid-column:1}
+#tur{grid-column:3;margin:0;justify-self:end}
+#btnTurnos{width:100%}
+#btnTurnos::after{content:"▾";margin-left:6px;font-size:.8em}
+.jump #btnTurnos.on{background:#000;border-color:#000;color:#fff;
+  box-shadow:0 0 0 1px #000,0 4px 0 rgba(var(--sh),.38),0 14px 16px -8px rgba(var(--sh),.4)}
+.turnoMenu{position:absolute;top:calc(100% + 8px);left:0;min-width:100%;z-index:30;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line),0 14px 24px -8px rgba(var(--sh),.5)}
+.turnoMenu[hidden]{display:none}
+.jump .turnoMenu button{flex:none;width:100%;border-radius:10px;padding:10px 8px;text-align:left;font-weight:700;box-shadow:none;border:0;background:transparent;white-space:nowrap;transform:none}
+.jump .turnoMenu button:active{transform:none;box-shadow:none;background:var(--line)}
+.jump .turnoMenu button.on{background:var(--accent);color:#fff;box-shadow:none}
+
+/* ===== Tutorial (tour guiado) ===== */
+#tour[hidden]{display:none}
+#tourBg{position:fixed;inset:0;z-index:40}
+#tourHole{position:fixed;z-index:41;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.64),0 0 0 3px var(--accent);transition:top .25s ease,left .25s ease,width .25s ease,height .25s ease}
+#tourCard{position:fixed;z-index:42;left:50%;transform:translateX(-50%);width:min(92vw,480px);background:var(--card);color:var(--fg);border-radius:18px;padding:16px 16px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#tourCard h3{margin:2px 0 6px;font-size:1.1rem}
+#tourCard p{margin:0;line-height:1.45}
+#tourCard .tn{font-size:.8rem;color:var(--muted);font-weight:700}
+#tourCard .acts{margin-top:14px}
+@media (prefers-reduced-motion:reduce){#tourHole{transition:none}}
+
+/* ===== Aviso inicial (antes do tutorial) ===== */
+#aviso[hidden],#avisoEsc[hidden]{display:none}
+#aviso,#avisoEsc{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6)}
+#avisoCard,#avisoEscCard{width:min(92vw,420px);background:var(--card);color:var(--fg);border-radius:20px;padding:22px 20px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#avisoCard p,#avisoEscCard p{margin:0 0 18px;font-size:1.05rem;font-weight:700;line-height:1.5}
+#avisoCard .acts,#avisoEscCard .acts{margin-top:0}
+
+/* ===== Visual 3D em toda a página (no estilo do botão sol/lua) ===== */
+:root{--bg:#e9eef3;--bg2:#d4dce5;--card:#ffffff;--fg:#14212b;--muted:#5f7282;--line:#c3ccd6;--edge:#98a4b1;--accent:#183040;
+  --btn-top:#ffffff;--btn-bot:#e1e8ee;--btn-bd:#183040;--btn-ink:#183040;
+  --pri-top:#52798f;--pri-mid:#183040;--pri-bot:#081620;--pri-ink:#ffffff;--pri-edge:#040d14;--gloss:rgba(255,255,255,.34);
+  --k1:#ffffff;--k2:#f1f4f7;--k3:#cbd4dd}
+:root[data-theme="dark"]{--bg:#0b1721;--bg2:#050c11;--card:#14293a;--fg:#f2f6f9;--muted:#9db0bf;--line:#2a475b;--edge:#03090d;--accent:#9ec3dd;
+  --btn-top:#2b5772;--btn-bot:#183040;--btn-bd:#0a1822;--btn-ink:#f2f6f9;
+  --pri-top:#ffffff;--pri-mid:#e6ebf0;--pri-bot:#a9b5c1;--pri-ink:#183040;--pri-edge:#6f7d8a;--gloss:rgba(255,255,255,.55);
+  --k1:#3a6580;--k2:#1e3b4f;--k3:#0f2231}
+
+html[lang][data-theme] body{background-color:var(--bg);background-image:linear-gradient(180deg,var(--bg2) 0,var(--bg) 520px);color:var(--fg)}
+
+/* Botões neutros: trilho branco (claro) ou azul-escuro (escuro), com espessura embaixo */
+html[lang][data-theme] body .jump button,
+html[lang][data-theme] body .nav,
+html[lang][data-theme] body .acts button,
+html[lang][data-theme] body .per button,
+html[lang][data-theme] body .tipo button{
+  background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));color:var(--btn-ink);border:2px solid var(--btn-bd);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.10),0 4px 0 var(--edge),0 12px 14px -6px rgba(var(--sh),.45)}
+/* Botões principais: "bolinha" azul-escura (claro) ou branca (escuro), com brilho */
+html[lang][data-theme] body .jump button.on,
+html[lang][data-theme] body .acts .ok,
+html[lang][data-theme] body .tipo button.on{
+  background:radial-gradient(120% 90% at 30% 12%,var(--gloss),rgba(255,255,255,0) 48%),linear-gradient(180deg,var(--pri-top),var(--pri-mid) 55%,var(--pri-bot));
+  color:var(--pri-ink);border-color:var(--pri-bot);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 var(--pri-edge),0 12px 14px -6px rgba(var(--sh),.5)}
+html[lang][data-theme] body .jump #btnTurnos.on{
+  background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.22),rgba(255,255,255,0) 50%),linear-gradient(180deg,#2a2a2a,#000 60%,#000);
+  color:#fff;border-color:#000}
+html[lang][data-theme="dark"] body .jump #btnTurnos.on{border-color:rgba(255,255,255,.55)}
+html[lang][data-theme] body .jump button:active,
+html[lang][data-theme] body .nav:active,
+html[lang][data-theme] body .acts button:active,
+html[lang][data-theme] body .per button:active,
+html[lang][data-theme] body .tipo button:active{transform:translateY(4px);
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.28),0 0 0 var(--edge),0 3px 5px -3px rgba(var(--sh),.4)}
+html[lang][data-theme] body .cal3d .nav:active{transform:translateZ(14px) translateY(4px)}
+html[lang][data-theme] body .acts .rm{color:var(--danger)}
+html[lang][data-theme] body .per button[data-p="diurno"].on{background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.4),rgba(255,255,255,0) 48%),linear-gradient(180deg,#4a93f2,#1a73e8 55%,#0f4fb0);border-color:#0f4fb0;color:#fff}
+html[lang][data-theme] body .per button[data-p="noturno"].on{background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.4),rgba(255,255,255,0) 48%),linear-gradient(180deg,#ff5a5a,#ee0000 55%,#a80000);border-color:#a80000;color:#fff}
+
+/* Menu de turnos */
+html[lang][data-theme] body .turnoMenu{background:var(--card);border:2px solid var(--btn-bd);border-radius:16px;
+  box-shadow:0 5px 0 var(--edge),0 18px 26px -8px rgba(var(--sh),.55)}
+html[lang][data-theme] body .jump .turnoMenu button{background:transparent;border:0;box-shadow:none;color:var(--fg);border-radius:10px}
+html[lang][data-theme] body .jump .turnoMenu button:active{transform:none;box-shadow:none;background:var(--line)}
+html[lang][data-theme] body .jump .turnoMenu button.on{
+  background:radial-gradient(120% 90% at 30% 12%,var(--gloss),rgba(255,255,255,0) 48%),linear-gradient(180deg,var(--pri-top),var(--pri-mid) 55%,var(--pri-bot));
+  color:var(--pri-ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+
+/* Cartão do calendário: placa grossa com contorno */
+html[lang][data-theme] body .cal3d{background:var(--card);
+  box-shadow:0 0 0 2px var(--btn-bd),0 18px 22px -10px rgba(var(--sh),.5),0 38px 46px -24px rgba(var(--sh),.55)}
+html[lang][data-theme] body .cal3d::before{background:var(--edge);box-shadow:0 0 0 2px var(--btn-bd),0 18px 30px -12px rgba(var(--sh),.5)}
+html[lang][data-theme] body .cal3d .week{background:linear-gradient(180deg,#08141c 0,#183040 55%,#27506a 100%);color:#fff;border-radius:14px;
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.5),0 5px 8px -5px rgba(var(--sh),.5);text-shadow:0 1px 0 rgba(0,0,0,.4)}
+/* Dias: pequenas bolinhas com volume */
+html[lang][data-theme] body .grid .d{background:radial-gradient(circle at 35% 28%,var(--k1),var(--k2) 62%,var(--k3));background-origin:border-box;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.45),inset 0 -3px 5px rgba(0,0,0,.2),0 7px 9px -4px rgba(var(--sh),.55)}
+
+/* Nome do turno, feriados e rodapé */
+html[lang][data-theme] body .nome-turno{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));color:var(--btn-ink);border:2px solid var(--btn-bd);border-radius:999px;padding:6px 16px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 var(--edge),0 12px 14px -6px rgba(var(--sh),.45)}
+html[lang][data-theme] body .nome-turno.vazio{background:transparent;color:var(--muted);border:2px dashed var(--line);box-shadow:none}
+html[lang][data-theme] body .fer{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border:1px solid var(--btn-bd);border-radius:8px;box-shadow:0 2px 0 var(--edge)}
+html[lang][data-theme] body .tag{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border:2px solid var(--btn-bd);color:var(--btn-ink);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 var(--edge),0 10px 12px -6px rgba(var(--sh),.4)}
+html[lang][data-theme] body .tag b{color:var(--btn-ink)}
+
+/* Janelas e campos */
+html[lang][data-theme] body .sheet{background:var(--card);border:2px solid var(--btn-bd);border-bottom:0;box-shadow:0 -5px 0 var(--edge),0 -14px 30px rgba(0,0,0,.35)}
+html[lang][data-theme] body .sheet input[type=text],
+html[lang][data-theme] body .sheet input[type=date],
+html[lang][data-theme] body .sheet input[type=time],
+html[lang][data-theme] body .sheet textarea,
+html[lang][data-theme] body .hor input{background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,0) 45%),var(--bg);color:var(--fg);
+  border:2px solid var(--btn-bd);box-shadow:inset 0 3px 5px rgba(0,0,0,.2)}
+html[lang][data-theme] body .sheet input[type=checkbox]{accent-color:var(--accent)}
+#avisoCard,#avisoEscCard,#tourCard{border:2px solid var(--btn-bd);border-radius:22px;box-shadow:0 6px 0 var(--edge),0 22px 44px rgba(0,0,0,.45)}
+/* Rodapé de criação: fixo no fim da tela, rente à barra de navegação */
+html{height:100%}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body>main{flex:1 0 auto;width:100%;box-sizing:border-box}
+html[lang][data-theme] body>footer.tag,body>footer.tag{flex:none;margin:8px auto calc(2px + env(safe-area-inset-bottom,0px));padding:4px 12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="jump">
+    <button id="py">− Ano</button>
+    <button id="today">Hoje</button>
+    <button id="ny">+ Ano</button>
+  <div class="turnoWrap" id="turnoWrap">
+      <button id="btnTurnos" type="button" aria-haspopup="menu" aria-expanded="false">Turnos</button>
+      <div class="turnoMenu" id="turnoMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-t="A">Turno A</button>
+        <button type="button" role="menuitem" data-t="B">Turno B</button>
+        <button type="button" role="menuitem" data-t="C">Turno C</button>
+        <button type="button" role="menuitem" data-t="D">Turno D</button>
+      </div>
+    </div>
+    <div class="tur" id="tur"><button id="btnTema" type="button" aria-label="Alternar entre modo claro e escuro" title="Claro / escuro"><svg viewBox="0 0 72 40" aria-hidden="true">
+<defs>
+<linearGradient id="tgL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd7e0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#eef2f6"/></linearGradient>
+<linearGradient id="tgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08141c"/><stop offset=".55" stop-color="#183040"/><stop offset="1" stop-color="#27506a"/></linearGradient>
+<linearGradient id="tgS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset=".55" stop-color="#000" stop-opacity="0"/></linearGradient>
+<radialGradient id="kgL" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#52798f"/><stop offset=".55" stop-color="#183040"/><stop offset="1" stop-color="#081620"/></radialGradient>
+<radialGradient id="kgD" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e6ebf0"/><stop offset="1" stop-color="#a9b5c1"/></radialGradient>
+<radialGradient id="sgS" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#000000"/></radialGradient>
+<linearGradient id="mgM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cdd6e0"/></linearGradient>
+<filter id="sdw" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="0" dy="2.4" stdDeviation="1.7" flood-color="#000" flood-opacity=".5"/></filter>
+</defs>
+<rect class="bs" x="1" y="5" width="70" height="34" rx="17"/>
+<g class="tl"><rect x="1" y="1" width="70" height="34" rx="17" fill="url(#tgL)" stroke="#183040" stroke-width="2"/><rect x="2" y="2" width="68" height="32" rx="16" fill="url(#tgS)"/></g>
+<g class="td"><rect x="1" y="1" width="70" height="34" rx="17" fill="url(#tgD)"/><rect x="1" y="1" width="70" height="34" rx="17" fill="url(#tgS)"/></g>
+<g class="sun" transform="translate(1 2)"><circle cx="17" cy="16" r="5" fill="url(#sgS)"/><path d="M17 4.5v2.3M17 25.2v2.3M5.5 16h2.3M26.2 16h2.3M8.9 7.9l1.6 1.6M23.5 22.5l1.6 1.6M8.9 24.1l1.6-1.6M23.5 9.5l1.6-1.6" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g>
+<path class="moon" transform="translate(43.5 6.6) scale(.9)" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="url(#mgM)"/>
+<g class="kn"><g filter="url(#sdw)"><circle class="kl" cx="54" cy="18" r="13" fill="url(#kgL)"/><circle class="kd" cx="54" cy="18" r="13" fill="url(#kgD)"/></g><ellipse cx="49.5" cy="10.5" rx="7.5" ry="3.8" fill="#fff" opacity=".3"/></g>
+</svg></button></div>
+  </div>
+  <div class="hint">Modo edição: toque em um dia para mudar a cor, o nome do turno ou iniciar a escala nele</div>
+  <div class="cal3d" id="cal3d">
+  <div class="top">
+    <button class="nav" id="prev" aria-label="Mês anterior">‹</button>
+    <h1 id="title"></h1>
+    <button class="nav" id="next" aria-label="Próximo mês">›</button>
+  </div>
+  <div class="week"><div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sab</div></div>
+  <div class="grid" id="grid"></div>
+  </div>
+  <div class="modes">
+    
+    <div class="mid"><div class="nome-turno" id="nomeT" role="button" tabindex="0"></div></div>
+  </div>
+  <div class="leg" id="leg"></div>
+</main>
+<footer class="tag">App Criado Por: <b>CRISTIANO GOMES</b></footer>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <div class="sheet">
+    <h2 id="sh"></h2>
+    <label for="nm">Anotações</label>
+    <textarea id="nm" rows="4" maxlength="300" placeholder="Ex.: Troca de plantão, consulta, pagamento"></textarea>
+    <label class="chk"><input type="checkbox" id="an"> Iniciar a escala neste dia (1º dia de trabalho)</label>
+    <div id="ltdBox" hidden>
+      <label>Tipo de escala</label>
+      <div class="tipo" id="ltd"><button data-l="2x2" type="button">2×2</button><button data-l="12x36" type="button">12×36</button></div>
+      <div class="err" id="errTipo">Escolha o tipo de escala para iniciar.</div>
+      <label>Cor da escala</label>
+      <div class="per" id="perD"><button type="button" data-p="diurno"><span class="pd"></span>Diurno</button><button type="button" data-p="noturno"><span class="pd"></span>Noturno</button></div>
+      <label>Horário (opcional)</label>
+      <div class="hor"><input type="time" id="hi" aria-label="Início do horário"><span>às</span><input type="time" id="hf" aria-label="Fim do horário"></div>
+    </div>
+    <div class="acts">
+      <button class="rm" id="rm">Limpar</button>
+      <button id="cn">Cancelar</button>
+      <button class="ok" id="sv">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="ovt" role="dialog" aria-modal="true" aria-labelledby="sht">
+  <div class="sheet">
+    <h2 id="sht">Turma A</h2>
+    <label>Período da escala</label>
+    <div class="per" id="perT"><button type="button" data-p="diurno"><span class="pd"></span>Diurno</button><button type="button" data-p="noturno"><span class="pd"></span>Noturno</button></div>
+    <div class="acts"><button id="tc">Cancelar</button><button class="ok" id="ts">Salvar</button></div>
+  </div>
+</div>
+<div id="ovn" role="dialog" aria-modal="true" aria-labelledby="shn">
+  <div class="sheet">
+    <h2 id="shn"></h2>
+    <label for="nmt">Nome do turno ou da pessoa</label>
+    <input type="text" id="nmt" maxlength="30" placeholder="Ex.: João, Equipe Manhã, Plantão">
+    <div class="acts">
+      <button class="rm" id="nl">Limpar</button>
+      <button id="nc">Cancelar</button>
+      <button class="ok" id="ns">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="aviso" role="alertdialog" aria-modal="true" aria-labelledby="avisoT" hidden>
+  <div id="avisoCard">
+    <p id="avisoT">Aplicativo Remodelado e Limpo Para Que o Usuário Configure Sua Própria Escala e Horário. (Favor Leia as Instruções do Aplicativo).</p>
+    <div class="acts"><button class="ok" id="avisoOk" type="button">Entendi</button></div>
+  </div>
+</div>
+
+<div id="avisoEsc" role="alertdialog" aria-modal="true" aria-labelledby="avisoEscT" hidden>
+  <div id="avisoEscCard">
+    <p id="avisoEscT">Esta turma ainda não tem escala. Toque no 1º dia de trabalho, marque “Iniciar a escala neste dia” e escolha o tipo, a cor e o horário.</p>
+    <div class="acts"><button class="ok" id="avisoEscOk" type="button">Entendi</button></div>
+  </div>
+</div>
+
+<div id="tour" hidden>
+  <div id="tourBg"></div>
+  <div id="tourHole"></div>
+  <div id="tourCard" role="dialog" aria-live="polite">
+    <div class="tn" id="tourN"></div>
+    <h3 id="tourT"></h3>
+    <p id="tourD"></p>
+    <div class="acts"><button id="tourSkip">Pular</button><button id="tourPrev">Voltar</button><button class="ok" id="tourNext">Próximo</button></div>
+  </div>
+</div>
+
+<script>
+// Nada vem pré-definido: o usuário escolhe o tipo de escala, o 1º dia de trabalho e a cor.
+var MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+var DIA = "#1a73e8", NOITE = "#ee0000";
+function corValida(c){ c = String(c || "").toLowerCase(); return c === NOITE ? NOITE : (c === DIA ? DIA : ""); }
+function horaValida(v){ v = String(v || ""); return /^\d{2}:\d{2}$/.test(v) ? v : ""; }
+function tinta(h){ return "#fff"; }
+var KEY = "calendario22_edicoes";
+var TURMAS = ["A","B","C","D"];
+var DAY = 86400000;
+var now = new Date();
+var cur = {y: now.getFullYear(), m: now.getMonth()};
+var editing = false, store = {}, sel = null, pick = "", touched = false, tipoDia = "", cfg = {turma:"A", sel:false, t:{}};
+TURMAS.forEach(function(x){ cfg.t[x] = {e:"", a:null, c:"", h:{i:"", f:""}}; });
+function T(){ return cfg.t[cfg.turma]; }
+
+try {
+  if (localStorage.getItem("calendario22_ver") !== "19"){
+    ["calendario22_edicoes","calendario22_cfg","calendario22_nomes","calendario22_tema","calendario22_tour"].forEach(function(n){ localStorage.removeItem(n); });
+    localStorage.setItem("calendario22_ver", "19");
+  }
+} catch(e){}
+try { store = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ store = {}; }
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
+var KEY2 = "calendario22_cfg";
+try { var c0 = JSON.parse(localStorage.getItem(KEY2) || "null"); if (c0){
+  if (TURMAS.indexOf(c0.turma) >= 0) cfg.turma = c0.turma;
+  if (c0.t && typeof c0.t === "object"){
+    TURMAS.forEach(function(x){
+      var o = c0.t[x] || {};
+      cfg.t[x] = {e: o.e === "12x36" ? "12x36" : (o.e === "2x2" ? "2x2" : ""), a: typeof o.a === "number" ? o.a : null, c: corValida(o.c), h:{i: horaValida(o.h && o.h.i), f: horaValida(o.h && o.h.f)}};
+    });
+  } else {
+    // dados da versão anterior (escala única compartilhada): passa só para a turma que estava selecionada
+    var e0 = c0.escala === "12x36" ? "12x36" : (c0.escala === "2x2" ? "2x2" : "");
+    var an = c0.anc && Array.isArray(c0.anc[e0]) ? c0.anc[e0] : [], last = an.length ? an[an.length - 1] : null;
+    var of0 = {"2x2":{A:0, D:0, B:2, C:2}, "12x36":{A:0, D:0, B:1, C:1}};
+    if (e0 && typeof last === "number"){ cfg.t[cfg.turma].e = e0; cfg.t[cfg.turma].a = last + of0[e0][cfg.turma] * DAY; }
+    TURMAS.forEach(function(x){ cfg.t[x].c = corValida(c0.pt && c0.pt[x]); });
+  }
+  cfg.sel = !!c0.sel || cfg.turma !== "A" || TURMAS.some(function(x){ return !!cfg.t[x].e; });
+} } catch(e){}
+(function(){ // anotações antigas (sem turma) passam para a turma selecionada
+  var mudou = false;
+  Object.keys(store).forEach(function(kk){ if (kk.indexOf("|") < 0){ store[cfg.turma + "|" + kk] = store[kk]; delete store[kk]; mudou = true; } });
+  if (mudou) persist();
+})();
+function saveCfg(){ try { localStorage.setItem(KEY2, JSON.stringify(cfg)); } catch(e){} }
+function applyScale(){
+  var r = document.documentElement.style, c = cor();
+  if (c){ r.setProperty("--scale", c); r.setProperty("--scale-ink", tinta(c)); }
+  else { r.removeProperty("--scale"); r.removeProperty("--scale-ink"); }
+}
+function cor(){ return T().c || ""; }
+function setCor(v){ T().c = v; }
+applyScale();
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function k(y,m,d){ return cfg.turma+"|"+y+"-"+m+"-"+d; }
+
+function isWork(y, m, d){
+  var t = T();
+  if (!t.e || t.a === null) return false;
+  var diff = Math.round((Date.UTC(y, m, d) - t.a) / DAY);
+  return t.e === "12x36" ? (((diff % 2) + 2) % 2) === 0 : (((diff % 4) + 4) % 4) < 2;
+}
+function easter(y){
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),
+  g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),kk=c%4,
+  l=(32+2*e+2*i-h-kk)%7,mm=Math.floor((a+11*h+22*l)/451),
+  mo=Math.floor((h+l-7*mm+114)/31),da=((h+l-7*mm+114)%31)+1;
+  return new Date(y, mo-1, da);
+}
+function holidays(y){
+  var map = {};
+  function add(dt, name){ map[dt.getMonth()+"-"+dt.getDate()] = name; }
+  [[0,1,"Confraternização Universal"],[3,21,"Tiradentes"],[4,1,"Dia do Trabalho"],
+   [8,7,"Independência"],[9,12,"N. Sra. Aparecida"],[10,2,"Finados"],
+   [10,15,"Proclamação da República"],[10,20,"Consciência Negra"],[11,25,"Natal"]]
+  .forEach(function(h){ add(new Date(y,h[0],h[1]), h[2]); });
+  var p = easter(y);
+  function off(n){ return new Date(p.getFullYear(), p.getMonth(), p.getDate()+n); }
+  add(off(-47), "Carnaval"); add(off(-48), "Carnaval");
+  add(off(-2), "Sexta-feira Santa"); add(off(60), "Corpus Christi");
+  return map;
+}
+
+function render(){
+  var y = cur.y, m = cur.m;
+  document.getElementById("title").textContent = MESES[m] + " " + y;
+  var first = new Date(y, m, 1).getDay();
+  var days = new Date(y, m+1, 0).getDate();
+  var hol = holidays(y);
+  var html = "", legs = [], workCount = 0, fer = [];
+  if (first > 0) html += '<div class="cell blank" id="fer0" style="grid-column:span '+first+'"></div>';
+  for (var d = 1; d <= days; d++){
+    var w = isWork(y, m, d);
+    if (w) workCount++;
+    var ed = store[k(y,m,d)];
+    var isHol = hol[m+"-"+d];
+    var isToday = (y === now.getFullYear() && m === now.getMonth() && d === now.getDate());
+    var cls = "d" + (w ? " w" : "") + (isHol ? " h" : "") + (isToday ? " t" : "") + (ed && ed.c ? " c" : "") + (ed && ed.n ? " n" : "");
+    var st = (ed && ed.c) ? ' style="border-color:'+esc(ed.c)+'"' : "";
+    html += '<div class="cell" data-d="'+d+'"><div class="'+cls+'"'+st+'>'+d+'</div></div>';
+    if (isHol) fer.push({d:d, n:isHol});
+    if (ed && (ed.n || ed.c)){
+      legs.push('<div class="nota"><span class="dot" style="background:'+esc(ed.c || "var(--scale,var(--fg))")+'"></span>'+d+" - "+esc(ed.n || "Marcado")+"</div>");
+    }
+  }
+  var trail = (7 - ((first + days) % 7)) % 7;
+  if (trail > 0) html += '<div class="cell blank" id="fer1" data-span="'+trail+'" style="grid-column:span '+trail+'"></div>';
+  html += '<div class="fer-extra" id="fer2"></div>';
+  document.getElementById("grid").innerHTML = html;
+  distribuirFeriados(fer);
+  var hh = T().h;
+  if (T().e && T().a !== null && (hh.i || hh.f)) legs.unshift('<div>Horário: ' + (hh.i && hh.f ? hh.i + ' às ' + hh.f : (hh.i ? 'a partir das ' + hh.i : 'até as ' + hh.f)) + '</div>');
+  document.getElementById("leg").innerHTML = legs.join("");
+}
+function distribuirFeriados(lista){
+  var caixas = [document.getElementById("fer0"), document.getElementById("fer1")];
+  var extra = document.getElementById("fer2");
+  // Se há espaço vazio (3+ colunas) ao lado do último dia do mês, lista os feriados em coluna ali
+  var fim = document.getElementById("fer1");
+  if (fim && lista.length && +fim.getAttribute("data-span") >= 3){
+    fim.classList.add("vlist");
+    lista.forEach(function(f){
+      var el = document.createElement("div");
+      el.className = "fer";
+      el.innerHTML = "<b>" + f.d + "</b> " + esc(f.n);
+      fim.appendChild(el);
+    });
+    return;
+  }
+  // Começa sempre pelo espaço vazio mais largo (início ou fim do mês)
+  caixas = caixas.filter(Boolean).sort(function(a,b){ return b.offsetWidth - a.offsetWidth; });
+  var bi = 0;
+  lista.forEach(function(f){
+    var el = document.createElement("div");
+    el.className = "fer";
+    el.innerHTML = "<b>" + f.d + "</b> " + esc(f.n);
+    while (bi < caixas.length){
+      var cx = caixas[bi];
+      cx.appendChild(el);
+      if (cx.scrollHeight <= cx.clientHeight + 1) return;
+      cx.removeChild(el); bi++;
+    }
+    extra.appendChild(el);
+  });
+}
+// Mantém "hoje" sempre certo (usa o relógio do aparelho, funciona off-line)
+function atualizarHoje(){
+  var n = new Date();
+  if (n.getFullYear() !== now.getFullYear() || n.getMonth() !== now.getMonth() || n.getDate() !== now.getDate()){
+    var noMesAtual = (cur.y === now.getFullYear() && cur.m === now.getMonth());
+    now = n;
+    if (noMesAtual){ cur.y = n.getFullYear(); cur.m = n.getMonth(); }
+    render();
+  } else { now = n; }
+}
+setInterval(atualizarHoje, 30000);
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) atualizarHoje(); });
+window.addEventListener("focus", atualizarHoje);
+window.addEventListener("pageshow", atualizarHoje);
+var rzT = null;
+window.addEventListener("resize", function(){ clearTimeout(rzT); rzT = setTimeout(render, 150); });
+function go(dm){
+  cur.m += dm;
+  while (cur.m < 0){ cur.m += 12; cur.y--; }
+  while (cur.m > 11){ cur.m -= 12; cur.y++; }
+  render();
+  var g = document.getElementById("grid");
+  g.classList.remove("anim-n","anim-p"); void g.offsetWidth;
+  g.classList.add(dm > 0 ? "anim-n" : "anim-p");
+}
+
+// Período da escala (diurno = azul, noturno = vermelho); sem escolha = neutro
+function mark(){
+  var b = document.querySelectorAll(".per button");
+  for (var i = 0; i < b.length; i++) b[i].classList.toggle("on", !!pick && (b[i].getAttribute("data-p") === "noturno" ? NOITE : DIA) === pick);
+}
+function marcarTipoDia(){
+  var b = document.querySelectorAll("#ltd button");
+  for (var i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-l") === tipoDia);
+  document.getElementById("ltdBox").hidden = !document.getElementById("an").checked;
+  document.getElementById("errTipo").classList.remove("on");
+}
+document.getElementById("an").addEventListener("change", marcarTipoDia);
+document.getElementById("ltd").addEventListener("click", function(e){ var l = e.target.getAttribute && e.target.getAttribute("data-l"); if (l){ tipoDia = l; marcarTipoDia(); } });
+function openSheet(d){
+  sel = d;
+  var ed = store[k(cur.y,cur.m,d)] || {};
+  document.getElementById("sh").textContent = d + " de " + MESES[cur.m] + " de " + cur.y;
+  document.getElementById("nm").value = ed.n || "";
+  touched = false;
+  document.getElementById("an").checked = startTs() !== null && Date.UTC(cur.y,cur.m,d) === startTs();
+  tipoDia = T().e; marcarTipoDia();
+  pick = cor(); mark();
+  document.getElementById("hi").value = T().h.i; document.getElementById("hf").value = T().h.f;
+  document.getElementById("ov").classList.add("open");
+}
+function closeSheet(){ document.getElementById("ov").classList.remove("open"); sel = null; }
+
+var KEYT = "calendario22_tema", tema = "light";
+try { if (localStorage.getItem(KEYT) === "dark") tema = "dark"; } catch(e){}
+function markT(){
+  mostrarNome();
+  document.documentElement.setAttribute("data-theme", tema);
+  var b = document.getElementById("btnTurnos"), it = document.querySelectorAll("#turnoMenu button");
+  b.textContent = cfg.sel ? "Turno " + cfg.turma : "Turnos";
+  b.classList.toggle("on", !!cfg.sel);
+  for (var i = 0; i < it.length; i++) it[i].classList.toggle("on", !!cfg.sel && it[i].getAttribute("data-t") === cfg.turma);
+}
+markT();
+document.getElementById("btnTema").addEventListener("click", function(){
+  tema = tema === "dark" ? "light" : "dark";
+  try { localStorage.setItem(KEYT, tema); } catch(e){}
+  markT();
+});
+var turnoBtn = document.getElementById("btnTurnos"), turnoMenu = document.getElementById("turnoMenu");
+function fecharTurnos(){ turnoMenu.hidden = true; turnoBtn.setAttribute("aria-expanded", "false"); }
+turnoBtn.addEventListener("click", function(){
+  var abrir = turnoMenu.hidden; turnoMenu.hidden = !abrir; turnoBtn.setAttribute("aria-expanded", abrir ? "true" : "false");
+});
+turnoMenu.addEventListener("click", function(e){
+  var t = e.target.getAttribute && e.target.getAttribute("data-t");
+  if (!t) return;
+  fecharTurnos();
+  if (cfg.sel && t === cfg.turma){ abrirTurmas(); return; }
+  cfg.turma = t; cfg.sel = true; saveCfg(); markT(); modeUI(); render(); avisoEscAbrir();
+});
+document.addEventListener("click", function(e){ if (!turnoMenu.hidden && !(e.target.closest && e.target.closest("#turnoWrap"))) fecharTurnos(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !turnoMenu.hidden) fecharTurnos(); });
+document.addEventListener("click", function(e){
+  var p = e.target.closest ? e.target.closest(".per button") : null;
+  if (p){ var v = p.getAttribute("data-p") === "noturno" ? NOITE : DIA; pick = pick === v ? "" : v; touched = true; mark(); }
+});
+document.getElementById("sv").onclick = function(){
+  var n = document.getElementById("nm").value.trim(), inicia = document.getElementById("an").checked;
+  if (inicia && !tipoDia){ document.getElementById("errTipo").classList.add("on"); return; }
+  var antes = store[k(cur.y,cur.m,sel)] || {};
+  if (n || antes.c) store[k(cur.y,cur.m,sel)] = {n: n, c: antes.c || ""};
+  else delete store[k(cur.y,cur.m,sel)];
+  var t = Date.UTC(cur.y, cur.m, sel);
+  if (inicia){
+    T().e = tipoDia; T().a = t; setCor(corValida(pick));
+    T().h = {i: horaValida(document.getElementById("hi").value), f: horaValida(document.getElementById("hf").value)};
+  }
+  else if (T().a === t) T().a = null;
+  modeUI();
+  persist(); saveCfg(); closeSheet(); render();
+};
+document.getElementById("rm").onclick = function(){
+  delete store[k(cur.y,cur.m,sel)];
+  if (T().a === Date.UTC(cur.y, cur.m, sel)) T().a = null;
+  persist(); saveCfg(); closeSheet(); render();
+};
+document.getElementById("cn").onclick = closeSheet;
+document.getElementById("ov").addEventListener("click", function(e){ if (e.target === this) closeSheet(); });
+
+document.getElementById("grid").addEventListener("click", function(e){
+  var cell = e.target.closest ? e.target.closest(".cell[data-d]") : null;
+  if (cell) openSheet(parseInt(cell.getAttribute("data-d"), 10));
+});
+
+document.getElementById("prev").onclick = function(){ go(-1); };
+document.getElementById("next").onclick = function(){ go(1); };
+document.getElementById("py").onclick = function(){ cur.y--; render(); };
+document.getElementById("ny").onclick = function(){ cur.y++; render(); };
+document.getElementById("today").onclick = function(){ cur = {y: now.getFullYear(), m: now.getMonth()}; render(); };
+var sx = null;
+document.addEventListener("touchstart", function(e){ sx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener("touchend", function(e){
+  if (sx === null || tourOn || avisoOn || document.getElementById("ov").classList.contains("open") || document.getElementById("ovt").classList.contains("open") || document.getElementById("ovn").classList.contains("open")) { sx = null; return; }
+  var dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+}, {passive:true});
+var cal3d = document.getElementById("cal3d");
+var raizInc = document.querySelector("main");
+function inclinar(e){
+  var r = cal3d.getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  x = Math.max(-0.5, Math.min(0.5, x)); y = Math.max(-0.5, Math.min(0.5, y));
+  raizInc.style.setProperty("--ry", (x * 12).toFixed(2) + "deg");
+  raizInc.style.setProperty("--rx", (-y * 10).toFixed(2) + "deg");
+}
+function desinclinar(){ raizInc.style.setProperty("--rx", "0deg"); raizInc.style.setProperty("--ry", "0deg"); }
+cal3d.addEventListener("pointermove", inclinar);
+cal3d.addEventListener("pointerleave", desinclinar);
+cal3d.addEventListener("pointerup", desinclinar);
+cal3d.addEventListener("pointercancel", desinclinar);
+var KEY3 = "calendario22_nomes", nomes = {};
+try { nomes = JSON.parse(localStorage.getItem(KEY3) || "{}") || {}; } catch(e){ nomes = {}; }
+function salvarNomes(){ try { localStorage.setItem(KEY3, JSON.stringify(nomes)); } catch(e){} }
+function mostrarNome(){
+  var el = document.getElementById("nomeT"), n = ((nomes && nomes[nomeKey()]) || "").trim();
+  el.innerHTML = n ? esc(n) + ' <span class="ed" aria-hidden="true">✎</span>' : "Toque para nomear";
+  el.title = n ? "Editar nome" : "Nomear turma"; el.setAttribute("aria-label", n ? "Editar nome: " + n : "Nomear turma");
+  el.classList.toggle("vazio", !n); el.hidden = false;
+}
+function abrirNome(){
+  var inp = document.getElementById("nmt");
+  inp.value = nomes[nomeKey()] || "";
+  document.getElementById("shn").textContent = (inp.value ? "Editar nome" : "Nomear") + " · Turma " + cfg.turma;
+  document.getElementById("ovn").classList.add("open");
+  setTimeout(function(){ inp.focus(); inp.select(); }, 50);
+}
+function fecharNome(){ document.getElementById("ovn").classList.remove("open"); }
+function gravarNome(v){
+  v = (v || "").trim();
+  if (v) nomes[nomeKey()] = v; else delete nomes[nomeKey()];
+  salvarNomes(); mostrarNome(); fecharNome();
+}
+document.getElementById("ns").onclick = function(){ gravarNome(document.getElementById("nmt").value); };
+document.getElementById("nl").onclick = function(){ gravarNome(""); };
+document.getElementById("nc").onclick = fecharNome;
+document.getElementById("ovn").addEventListener("click", function(e){ if (e.target === this) fecharNome(); });
+document.getElementById("nmt").addEventListener("keydown", function(e){
+  if (e.key === "Enter") gravarNome(this.value);
+  else if (e.key === "Escape") fecharNome();
+});
+function p2(n){ return (n < 10 ? "0" : "") + n; }
+function startTs(){
+  return T().e && T().a !== null ? T().a : null;
+}
+function nomeKey(){ return cfg.turma; }
+function modeUI(){
+  applyScale();
+  mostrarNome();
+}
+function abrirTurmas(){
+  document.getElementById("sht").textContent = "Turma " + cfg.turma;
+  pick = cor(); touched = false; mark();
+  document.getElementById("ovt").classList.add("open");
+}
+function fecharTurmas(){ document.getElementById("ovt").classList.remove("open"); }
+document.getElementById("ts").onclick = function(){
+  setCor(corValida(pick)); saveCfg(); fecharTurmas(); modeUI(); render();
+};
+document.getElementById("tc").onclick = fecharTurmas;
+document.getElementById("ovt").addEventListener("click", function(e){ if (e.target === this) fecharTurmas(); });
+document.getElementById("nomeT").onclick = abrirNome;
+document.getElementById("nomeT").addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); abrirNome(); } });
+var KEYTOUR = "calendario23_tour", tourOn = false, avisoOn = false, tp = 0;
+var PASSOS = [
+  {el:"#turnoWrap", t:"Escolha o turno", d:"Toque em Turnos e escolha Turno A, B, C ou D. O nome escolhido fica no botão. Cada turno é independente: tem a sua escala, início, cor, nome e anotações. Para definir se a escala é diurna (azul) ou noturna (vermelho), escolha de novo o turno que já está selecionado."},
+  {el:"#nomeT", t:"Dê um nome", d:"Toque aqui para nomear a turma, como o nome de uma equipe ou de uma pessoa."},
+  {el:".cal3d .top", t:"Troque de mês", d:"Use as setas ou deslize o calendário para o lado."},
+  {el:"#grid", t:"Seus dias de trabalho", d:"Os dias circulados são de trabalho e o dia de hoje fica pulsando. Toque em um dia para fazer uma anotação ou para iniciar a escala nele: marque “Iniciar a escala neste dia” e escolha o tipo, a cor e o horário."},
+  {el:".jump", t:"Atalhos", d:"−Ano, Hoje e +Ano levam você rápido a outra data."}
+];
+function tourPos(){
+  var el = document.querySelector(PASSOS[tp].el); if (!el) return;
+  var r = el.getBoundingClientRect(), pad = 6, vh = window.innerHeight, c = document.getElementById("tourCard"), h = document.getElementById("tourHole");
+  h.style.top = (r.top - pad) + "px"; h.style.left = (r.left - pad) + "px";
+  h.style.width = (r.width + pad*2) + "px"; h.style.height = (r.height + pad*2) + "px";
+  var ch = c.offsetHeight || 190, abaixo = vh - r.bottom - pad - 12, acima = r.top - pad - 12;
+  if (abaixo >= ch){ c.style.top = (r.bottom + pad + 12) + "px"; c.style.bottom = "auto"; }
+  else if (acima >= ch){ c.style.top = (r.top - pad - 12 - ch) + "px"; c.style.bottom = "auto"; }
+  else { c.style.top = "auto"; c.style.bottom = "12px"; }
+}
+function tourPasso(){
+  var el = document.querySelector(PASSOS[tp].el);
+  if (el && el.scrollIntoView) el.scrollIntoView({block:"center"});
+  document.getElementById("tourN").textContent = (tp + 1) + " de " + PASSOS.length;
+  document.getElementById("tourT").textContent = PASSOS[tp].t;
+  document.getElementById("tourD").textContent = PASSOS[tp].d;
+  document.getElementById("tourPrev").style.visibility = tp === 0 ? "hidden" : "visible";
+  document.getElementById("tourNext").textContent = tp === PASSOS.length - 1 ? "Concluir" : "Próximo";
+  tourPos(); setTimeout(tourPos, 120);
+}
+function tourIniciar(){ tp = 0; tourOn = true; document.getElementById("tour").hidden = false; tourPasso(); }
+function tourFim(){
+  tourOn = false; document.getElementById("tour").hidden = true; setTimeout(avisoEscAbrir, 250);
+  try { localStorage.setItem(KEYTOUR, "1"); } catch(e){}
+  window.scrollTo(0, 0);
+}
+document.getElementById("tourNext").onclick = function(){ if (tp >= PASSOS.length - 1) tourFim(); else { tp++; tourPasso(); } };
+document.getElementById("tourPrev").onclick = function(){ if (tp > 0){ tp--; tourPasso(); } };
+document.getElementById("tourSkip").onclick = tourFim;
+window.addEventListener("resize", function(){ if (tourOn) tourPos(); });
+document.addEventListener("keydown", function(e){ if (tourOn && e.key === "Escape") tourFim(); });
+// ===== Botão Voltar do aparelho: fecha janelas abertas; se não houver, encerra o app =====
+function fecharAberto(){
+  var o = function(id){ var e = document.getElementById(id); return e && e.classList.contains("open"); };
+  var vis = function(id){ var e = document.getElementById(id); return e && !e.hidden; };
+  if (tourOn){ tourFim(); return true; }
+  if (vis("avisoEsc")){ document.getElementById("avisoEscOk").onclick(); return true; }
+  if (vis("aviso")){ document.getElementById("avisoOk").onclick(); return true; }
+  if (o("ovn")){ fecharNome(); return true; }
+  if (o("ovt")){ fecharTurmas(); return true; }
+  if (o("ov")){ closeSheet(); return true; }
+  if (!turnoMenu.hidden){ fecharTurnos(); return true; }
+  return false;
+}
+// Procura, no app nativo que hospeda esta página, a função que encerra/força a parada
+function achaSaida(){
+  var cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  var alvos = [window.FluxAPI, cap, navigator.app, window.Android, window.AndroidInterface, window.AndroidBridge, window.JSInterface, window.NativeApp, window.App, window.Bridge];
+  var pri = ["forceStop","forceStopApp","killApp","killProcess","exitApp","exit","closeApp","finishApp","finishAffinity","quitApp","quit","finish","stopApp","stop","close"];
+  var i, j, n;
+  for (i = 0; i < alvos.length; i++){
+    var o = alvos[i]; if (!o) continue;
+    for (j = 0; j < pri.length; j++){
+      if (typeof o[pri[j]] === "function") return (function(o, f){ return function(){ o[f](); }; })(o, pri[j]);
+    }
+    try { for (n in o){ if (typeof o[n] === "function" && /force|kill|exit|quit|finish/i.test(n)) return (function(o, f){ return function(){ o[f](); }; })(o, n); } } catch(e){}
+  }
+  return null;
+}
+function encerrarApp(){
+  var f = achaSaida();
+  if (f){ try { f(); return true; } catch(e){} }
+  try { window.close(); } catch(e){}
+  return false;
+}
+var saidaArmada = false, saidaTimer = null, toastEl = null;
+function toastSair(on){
+  if (!toastEl){
+    toastEl = document.createElement("div");
+    toastEl.setAttribute("role", "status");
+    toastEl.style.cssText = "position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:88%;padding:10px 18px;border-radius:999px;background:var(--fg);color:var(--bg);font:600 14px system-ui,sans-serif;text-align:center;z-index:99999;pointer-events:none;opacity:0;transition:opacity .2s";
+    toastEl.textContent = "Pressione voltar novamente para sair";
+    document.body.appendChild(toastEl);
+  }
+  toastEl.style.opacity = on ? "1" : "0";
+}
+function guarda(){ try { if (!(history.state && history.state.app === 2)) history.pushState({app:2}, ""); } catch(e){} }
+function aoVoltar(){
+  if (fecharAberto()){ guarda(); return true; }          // 1º: fecha janelas abertas
+  if (saidaArmada){                                       // 2º toque em até 2 s: sai
+    clearTimeout(saidaTimer); saidaArmada = false; toastSair(false);
+    encerrarApp();
+    return true;
+  }
+  saidaArmada = true; toastSair(true);
+  var ponte = !!achaSaida();
+  if (ponte) guarda();   // com ponte nativa: seguimos interceptando para encerrar no 2º toque
+  // sem ponte: não repomos a proteção; o 2º "voltar" cai no sistema, que fecha o app
+  saidaTimer = setTimeout(function(){ saidaArmada = false; toastSair(false); guarda(); }, 2000);
+  return true;
+}
+try {
+  history.replaceState({app:1}, "");
+  history.pushState({app:2}, "");
+  window.addEventListener("popstate", function(){ aoVoltar(); });
+} catch(e){}
+document.addEventListener("backbutton", function(e){ if (e && e.preventDefault) e.preventDefault(); aoVoltar(); }, false);
+window.onBackPressed = aoVoltar;
+try { var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (capApp && capApp.addListener) capApp.addListener("backButton", aoVoltar); } catch(e){}
+modeUI();
+render();
+var jaViu = false; try { jaViu = localStorage.getItem(KEYTOUR) === "1"; } catch(e){}
+document.getElementById("avisoOk").onclick = function(){ avisoOn = false; document.getElementById("aviso").hidden = true; tourIniciar(); };
+function avisoEscAbrir(){
+  if (tourOn || avisoOn || (!T().e || T().a === null) === false) return;
+  avisoOn = true; document.getElementById("avisoEsc").hidden = false;
+}
+document.getElementById("avisoEscOk").onclick = function(){ avisoOn = false; document.getElementById("avisoEsc").hidden = true; };
+if (!jaViu) setTimeout(function(){ avisoOn = true; document.getElementById("aviso").hidden = false; }, 400);
+else setTimeout(avisoEscAbrir, 400);
+
+</script>
+</body>
+</html>
